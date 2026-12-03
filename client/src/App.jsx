@@ -1,3 +1,12 @@
-export default function App() {
-  return <main style={{ minHeight: '100vh', backgroundColor: '#ffffff' }} />;
+import React from "react";
+import Menu from "./pages/Menu.jsx";
+
+function App() {
+    return (
+        <div>
+            <Menu />
+        </div>
+    );
 }
+
+export default App;
