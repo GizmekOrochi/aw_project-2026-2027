@@ -32,9 +32,9 @@ const command = [{
             ]
         },
         {
-            name: "abc-defi-énoncé",
+            name: "abc-defi-enonce",
             type: 1,
-            description: "Affiche un exercice de programmation Java"
+            description: "Affiche l'enonce du jour"
         }
     
 
