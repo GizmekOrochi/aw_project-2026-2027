@@ -29,7 +29,7 @@ function Leaderboard() {
     );
 
     return (
-        <main className="leaderboard-container">
+        <div className="leaderboard-container">
 
             <div className="leaderboard-heading">
                 <p className="eyebrow">CODE DU JOUR</p>
@@ -99,7 +99,7 @@ function Leaderboard() {
 
             </div>
 
-        </main>
+        </div>
     );
 }
 
