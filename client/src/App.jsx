@@ -1,5 +1,5 @@
 import React from 'react';
-import AdminKicker from "./pages/AdminKicker.jsx";
+import Profile from "./pages/Profile.jsx";
 
 export default function App() {
     return (
@@ -7,7 +7,7 @@ export default function App() {
             minHeight: '100vh',
             backgroundColor: '#ffffff'
         }}>
-            <AdminKicker />
+            <Profile />
         </main>
     );
 }
