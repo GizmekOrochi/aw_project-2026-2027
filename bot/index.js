@@ -1,6 +1,6 @@
 import dotenv from 'dotenv'
 dotenv.config()
-
+import { executeDefiCommand } from './src/commands/defi.js';
 
 
 import { Client, GatewayIntentBits } from 'discord.js';
@@ -37,27 +37,9 @@ client.on("interactionCreate", async (interaction) => {
         // Répondre à l'utilisateur pour éviter l'erreur "L'application ne répond pas"
         await interaction.reply(`Voici votre animal choisi : **${animal}** ! 🐾`);
     }
-     if (interaction.commandName === "abc-defi-énoncé") {
-            await interaction.reply(
-                "Écris un programme en Java qui génère un nombre aléatoire entre 1 et 100 et demande à l'utilisateur de le deviner avec Scanner, en utilisant une boucle while et des conditions if/else pour afficher « Trop petit », « Trop grand » ou « Bravo, tu as trouvé ! », tout en comptant le nombre de tentatives."
-            );
+     if (interaction.commandName === "abc-defi-enonce") {
+            await executeDefiCommand(interaction);
         }
-if (interaction.commandName === 'abc-defi-énoncée') {
-      // Adapte le nom de la table et des colonnes selon ton schéma
-      const res = await pool.query(
-        'SELECT titre, enonce FROM defis WHERE slug = $1',
-        ['abc-defi']
-      );
-
-      const defi = res.rows[0];
-      if (!defi) {
-        await interaction.reply({
-          content: "Aucun énoncé trouvé pour ce défi.",
-          ephemeral: true,
-        });
-        return;
-      }
-    }
 
 })
 
