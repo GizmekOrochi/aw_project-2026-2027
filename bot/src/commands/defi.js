@@ -1,33 +1,29 @@
-// Commande Discord affichant le défi du jour.
-const API_URL = process.env.API_URL || 'http://localhost:3001/api';
+import { today as parisDate } from '../../../config/dates.mjs';
 
-export async function executeDefiCommand(interaction) {
+export async function executeDefiCommand(interaction, apiUrl, request = fetch) {
   await interaction.deferReply();
-
-  const today = new Date().toISOString().slice(0, 10);
+  const today = parisDate();
 
   try {
-    // 1. Récupérer l'ID du défi du jour
-    const resId = await fetch(`${API_URL}/getDefi/${today}`);
+    const get = path => request(`${apiUrl}/${path}`, { signal: AbortSignal.timeout(20000) });
+    const resId = await get(`getDefi/${today}`);
     if (resId.status === 404) {
-      return interaction.editReply("Aucun défi n'est prévu pour aujourd'hui !");
+      return interaction.editReply("Aucun défi aujourd’hui.");
     }
     if (!resId.ok) throw new Error('Erreur API');
 
     const { DefiID } = await resId.json();
-
-    // 2. Récupérer le titre et l'énoncé
-    const [resName, resContent] = await Promise.all([
-      fetch(`${API_URL}/getName/${DefiID}`),
-      fetch(`${API_URL}/getContent/${DefiID}`)
-    ]);
-
+    const id = encodeURIComponent(DefiID);
+    const [resName, resContent] = await Promise.all([get(`getName/${id}`), get(`getContent/${id}`)]);
+    if (!resName.ok || !resContent.ok) throw new Error('Défi indisponible');
     const { Nom } = await resName.json();
     const { Contenu } = await resContent.json();
-
-    await interaction.editReply(`**Défi du jour (${today}) : ${Nom}**\n\n${Contenu}`);
-  } catch (error) {
-    console.error(error);
-    await interaction.editReply("Impossible de contacter le serveur API.");
+    const text = `**Défi du jour (${today}) : ${Nom}**\n\n${Contenu}`;
+    return interaction.editReply({
+      content: text.length <= 2000 ? text : text.slice(0, 1999) + '…',
+      allowedMentions: { parse: [] },
+    });
+  } catch {
+    return interaction.editReply("Défi momentanément indisponible.");
   }
 }

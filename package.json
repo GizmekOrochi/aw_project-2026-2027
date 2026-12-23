@@ -6,9 +6,16 @@
     "server"
   ],
   "scripts": {
+    "setup": "node config/setup.mjs && npm ci && npm --prefix bot ci",
     "install:db": "node server/scripts/init-db.js",
     "dev": "node scripts/dev.js",
     "build": "npm run build --workspace=client",
-    "start": "npm run start --workspace=server"
-  }
+    "start": "npm run start --workspace=server",
+    "admin": "node server/scripts/admin.js",
+    "check:db": "node server/scripts/check-db.js",
+    "bot": "npm --prefix bot start",
+    "dev:bot": "node scripts/dev.js --bot",
+    "start:bot": "node server/src/index.js --bot"
+  },
+  "type": "module"
 }

@@ -1,6 +1,4 @@
-import repository from '../repositories/spreadsheetRepository.js';
-
-export function createResolutionService(repo = repository) {
+export function createResolutionService(repo) {
   return {
     addSolution: (userId, defiId, content, date) => repo.addSolution(userId, defiId, content, date),
     removeSolution: id => repo.removeSolution(id),
@@ -13,4 +11,3 @@ export function createResolutionService(repo = repository) {
     ),
   };
 }
-export default createResolutionService();

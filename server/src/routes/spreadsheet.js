@@ -1,11 +1,12 @@
 import express from 'express';
-import challengeService from '../services/challengeService.js';
-import resolutionService from '../services/resolutionService.js';
+import { requireUser, requireAdmin } from '../middleware/auth.js';
+import { isValidDiscordId } from '../services/adminService.js';
 
 const router = express.Router();
 
-const asyncRoute = (method, path, handler) => {
-  router[method](path, (req, res, next) => {
+const asyncRoute = (method, path, ...handlers) => {
+  const handler = handlers.pop();
+  router[method](path, ...handlers, (req, res, next) => {
     Promise.resolve().then(() => handler(req, res, next)).catch(next);
   });
 };
@@ -24,19 +25,19 @@ const isValidDate = (dateStr) => {
 const sendBadRequest = (res) => res.status(400).json({ error: 'Paramètres invalides' });
 const sendNotFound = (res) => res.status(404).json({ error: 'Introuvable' });
 
-asyncRoute('post', '/addDefi', async (req, res) => {
+asyncRoute('post', '/addDefi', requireAdmin, async (req, res) => {
   const { name, content, date } = req.body || {};
   
-  if (!isNonEmptyString(name, content) || !isValidDate(date)) {
+  if (!isNonEmptyString(name, content) || name.length > 150 || content.length > 20000 || !isValidDate(date)) {
     return sendBadRequest(res);
   }
 
-  const defiId = await challengeService.addDefi(name, content, date);
+  const defiId = await req.app.locals.challenges.addDefi(name, content, date);
   res.json({ DefiID: defiId });
 });
 
 asyncRoute('get', '/getDefis', async (req, res) => {
-  const defis = await challengeService.getDefis();
+  const defis = await req.app.locals.challenges.getDefis();
   res.json(defis);
 });
 
@@ -45,7 +46,7 @@ asyncRoute('get', '/getDefi/:date', async (req, res) => {
     return sendBadRequest(res);
   }
 
-  const defi = await challengeService.getByDate(req.params.date);
+  const defi = await req.app.locals.challenges.getByDate(req.params.date);
 
   return defi ? res.json({ DefiID: defi.DefiID }) : sendNotFound(res);
 });
@@ -58,46 +59,52 @@ const defiFieldRoutes = [
 
 for (const [path, key] of defiFieldRoutes) {
   asyncRoute('get', `/${path}/:id`, async (req, res) => {
-    const defi = await challengeService.getById(req.params.id);
+    const defi = await req.app.locals.challenges.getById(req.params.id);
 
     return defi ? res.json({ [key]: defi[key] }) : sendNotFound(res);
   });
 }
 
-asyncRoute('post', '/addSolution', async (req, res) => {
+const canAccess = (req, userId) => req.user.isAdmin || req.user.id === userId;
+const forbidden = res => res.status(403).json({ error: 'Cette réponse appartient à un autre participant.' });
+
+asyncRoute('post', '/addSolution', requireUser, async (req, res) => {
   const body = req.body || {};
-  const userId = body.UserID ?? body.userId;
+  const userId = body.UserID ?? body.userId ?? req.user.id;
   const defiId = body.IDDefi ?? body.DefiID ?? body.defiId;
   const content = body.Content ?? body.Contenu ?? body.content;
-  const date = body.date;
 
-  const isDiscordId = /^\d{17,20}$/.test(userId);
-  const isParsableDate = Number.isFinite(Date.parse(date));
-
-  if (!isNonEmptyString(userId, defiId, content, date) || !isDiscordId || !isParsableDate) {
+  if (!isValidDiscordId(userId) || !isNonEmptyString(defiId, content) || content.length > 20000) {
     return sendBadRequest(res);
   }
+  if (!canAccess(req, userId)) return forbidden(res);
 
-  const solutionId = await resolutionService.addSolution(userId, defiId, content, date);
-  return solutionId ? res.json({ IDSolution: solutionId }) : sendNotFound(res);
+  const date = new Date().toISOString();
+  const id = await req.app.locals.resolutions.addSolution(userId, defiId, content, date);
+  return id ? res.json({ IDSolution: id, LastUpdatedate: date }) : sendNotFound(res);
 });
 
-asyncRoute('delete', '/removeSolution/:id', async (req, res) => {
-  const isRemoved = await resolutionService.removeSolution(req.params.id);
-  return isRemoved ? res.json({ removed: true }) : sendNotFound(res);
+asyncRoute('delete', '/removeSolution/:id', requireUser, async (req, res) => {
+  const { resolutions } = req.app.locals;
+  const solution = await resolutions.getById(req.params.id);
+  if (!solution) return sendNotFound(res);
+  if (!canAccess(req, solution.UserID)) return forbidden(res);
+  const removed = await resolutions.removeSolution(req.params.id);
+  return removed ? res.json({ removed }) : sendNotFound(res);
 });
 
-asyncRoute('get', '/getSolutions', async (req, res) => {
+asyncRoute('get', '/getSolutions', requireUser, async (req, res) => {
   const { UserID, DefiID } = req.query;
-  const filteredSolutions = await resolutionService.getSolutions({ UserID, DefiID });
-
-  res.json(filteredSolutions);
+  if (UserID !== undefined && !isValidDiscordId(UserID)) return sendBadRequest(res);
+  if (UserID && !canAccess(req, UserID)) return forbidden(res);
+  const userId = req.user.isAdmin ? UserID : req.user.id;
+  res.json(await req.app.locals.resolutions.getSolutions({ UserID: userId, DefiID }));
 });
 
-asyncRoute('get', '/getSolutionId/:userId/:defiId', async (req, res) => {
+asyncRoute('get', '/getSolutionId/:userId/:defiId', requireUser, async (req, res) => {
   const { userId, defiId } = req.params;
-  const solution = await resolutionService.getByUserAndDefi(userId, defiId);
-
+  if (!canAccess(req, userId)) return forbidden(res);
+  const solution = await req.app.locals.resolutions.getByUserAndDefi(userId, defiId);
   return solution ? res.json({ IDSolution: solution.IDSolution }) : sendNotFound(res);
 });
 
@@ -110,33 +117,34 @@ const solutionFieldRoutes = [
 ];
 
 for (const [path, key] of solutionFieldRoutes) {
-  asyncRoute('get', `/${path}/:id`, async (req, res) => {
-    const solution = await resolutionService.getById(req.params.id);
+  asyncRoute('get', `/${path}/:id`, requireUser, async (req, res) => {
+    const solution = await req.app.locals.resolutions.getById(req.params.id);
 
     if (!solution) {
       return sendNotFound(res);
     }
 
+    if (!canAccess(req, solution.UserID)) return forbidden(res);
     return res.json(key ? { [key]: solution[key] } : solution);
   });
 }
 
-asyncRoute('post', '/addDefaultResponse', async (req, res) => {
+asyncRoute('post', '/addDefaultResponse', requireAdmin, async (req, res) => {
   const body = req.body || {};
   const defiId = body.DefiID ?? body.IDDefi ?? body.defiId;
   const content = body.Content ?? body.Contenu ?? body.content;
   if (!isNonEmptyString(defiId, content)) return sendBadRequest(res);
-  const success = await challengeService.addDefaultResponse(defiId, content);
+  const success = await req.app.locals.challenges.addDefaultResponse(defiId, content);
   return success ? res.json({ success: true, DefiID: defiId }) : sendNotFound(res);
 });
 
-asyncRoute('get', '/getDefaultResponse/:id', async (req, res) => {
-  const content = await challengeService.getDefaultResponse(req.params.id);
+asyncRoute('get', '/getDefaultResponse/:id', requireAdmin, async (req, res) => {
+  const content = await req.app.locals.challenges.getDefaultResponse(req.params.id);
   return content !== null ? res.json({ DefiID: req.params.id, ReponseDefault: content }) : sendNotFound(res);
 });
 
-asyncRoute('delete', '/removeDefaultResponse/:id', async (req, res) => {
-  const removed = await challengeService.removeDefaultResponse(req.params.id);
+asyncRoute('delete', '/removeDefaultResponse/:id', requireAdmin, async (req, res) => {
+  const removed = await req.app.locals.challenges.removeDefaultResponse(req.params.id);
   return removed ? res.json({ removed: true }) : sendNotFound(res);
 });
 

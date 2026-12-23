@@ -1,10 +1,4 @@
-import dotenv from 'dotenv';
-dotenv.config();
-
-
-const url = `https://discord.com/api/v10/applications/${process.env.APP_ID}/guilds/${process.env.GUILD_ID}/commands`;
-
-const command = [{
+const commands = [{
     "name": "blep", "type": 1, "description": "Send a random adorable animal photo", "options":
         [
             {
@@ -36,25 +30,24 @@ const command = [{
             type: 1,
             description: "Affiche l'enonce du jour"
         }
-    
+];
 
-
-]; 
-
-export async function registerCommands() {
-    const response = await fetch(url, {
-        method: 'PUT',
-        headers: {
-            Authorization: `Bot ${process.env.DISCORD_TOKEN}`,
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(command),
-    }); if (response.ok) {
-        console.log('Les commandes sont enregistrer !');
-    }
-    else {
-        console.error('Erreur Discord :', await response.json());
-    }
-
-
+// Mettre à jour uniquement les commandes du projet et conserver les autres.
+export async function registerCommands({ appId, guildId, token, login }, request = fetch) {
+  const url = `https://discord.com/api/v10/applications/${appId}/guilds/${guildId}/commands`;
+  const selected = login ? [...commands, {
+    name: 'abc-connexion', type: 1, description: 'Recevoir un lien privé pour se connecter à CodeArena',
+  }] : commands;
+  for (const command of selected) {
+    const response = await request(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bot ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(command),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw new Error(`Discord a refusé la commande ${command.name} (HTTP ${response.status}).`);
+  }
 }

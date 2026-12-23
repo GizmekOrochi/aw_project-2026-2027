@@ -1,19 +1,14 @@
 import { createSign, randomUUID } from 'node:crypto';
 
-const SPREADSHEET_ID =
-  process.env.GOOGLE_SPREADSHEET_ID || '1CX1csa3fLwZi3vV2OWWm6-V5Wj53NXAbsI7Juo91xak';
-const BASE_URL = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(SPREADSHEET_ID)}`;
 const TIMEOUT_MS = 15000;
 
 export const DEFIS = {
   name: 'Feuille 1',
-  id: 0,
   headers: ['DefiID', 'Nom', 'Contenu', 'date', 'ReponseDefault'],
 };
 
 export const SOLUTIONS = {
   name: 'Feuille 2',
-  id: 1130435732,
   headers: ['IDSolution', 'UserID', 'DefiID', 'Contenu', 'LastUpdatedate'],
 };
 
@@ -68,9 +63,14 @@ async function getAccessToken() {
 }
 
 async function sheetsRequest(path, method = 'GET', body) {
+  const sheetId = process.env.GOOGLE_SPREADSHEET_ID;
+  if (!sheetId || !process.env.GOOGLE_CLIENT_EMAIL || !process.env.GOOGLE_PRIVATE_KEY) {
+    throw Object.assign(new Error('Identifiants Google Sheets incomplets dans .env'), { code: 'SHEETS_CONFIG' });
+  }
+  const baseURL = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}`;
   const token = await getAccessToken();
 
-  const response = await fetch(`${BASE_URL}${path}`, {
+  const response = await fetch(`${baseURL}${path}`, {
     method,
     headers: {
       Authorization: `Bearer ${token}`,
@@ -119,21 +119,21 @@ export function createRepository(api = sheetsRequest) {
     });
   }
 
-  async function getAllRows(sheet) {
+  async function getAllRows(sheet, forWrite = false) {
     const range = getRange(sheet);
     const data = await api(`${getValuesPath(range)}?valueRenderOption=FORMATTED_VALUE`);
     const rawValues = data.values || [];
 
     if (!rawValues.length) {
-      await writeRow(sheet, 1, sheet.headers);
+      if (forWrite) await writeRow(sheet, 1, sheet.headers);
       return [];
     }
 
     // Migration sans écraser une colonne E déjà utilisée.
-    if (sheet.id === DEFIS.id &&
+    if (sheet === DEFIS &&
         sheet.headers.slice(0, 4).every((h, i) => rawValues[0][i] === h) &&
         rawValues.every(row => (row[4] ?? '') === '')) {
-      await writeRow(sheet, 1, sheet.headers);
+      if (forWrite) await writeRow(sheet, 1, sheet.headers);
       rawValues[0] = [...sheet.headers];
     }
 
@@ -154,7 +154,7 @@ export function createRepository(api = sheetsRequest) {
   }
 
   async function upsertRow(sheet, matchPredicate, buildRowValues) {
-    const allRows = await getAllRows(sheet);
+    const allRows = await getAllRows(sheet, true);
     const existing = allRows.find((item) => matchPredicate(item.data));
 
     const id = existing?.data[sheet.headers[0]] || randomUUID();
@@ -170,7 +170,7 @@ export function createRepository(api = sheetsRequest) {
   }
 
   async function updateDefaultResponse(defiId, content) {
-    const rows = await getAllRows(DEFIS);
+    const rows = await getAllRows(DEFIS, true);
     const found = rows.find(item => item.data.DefiID === defiId);
     if (!found) return false;
     const range = `'${DEFIS.name}'!E${found.rowIndex}`;
@@ -232,12 +232,17 @@ export function createRepository(api = sheetsRequest) {
 
         if (!found) return false;
 
+        // L'identifiant numérique d'un onglet change lorsqu'on copie le classeur.
+        const metadata = await api('?fields=sheets(properties(sheetId,title))');
+        const tab = metadata.sheets?.find(s => s.properties.title === SOLUTIONS.name);
+        if (!tab) throw new Error('Onglet des solutions introuvable');
+
         await api(':batchUpdate', 'POST', {
           requests: [
             {
               deleteDimension: {
                 range: {
-                  sheetId: SOLUTIONS.id,
+                  sheetId: tab.properties.sheetId,
                   dimension: 'ROWS',
                   startIndex: found.rowIndex - 1,
                   endIndex: found.rowIndex,
@@ -252,4 +257,3 @@ export function createRepository(api = sheetsRequest) {
   };
 }
 
-export default createRepository();

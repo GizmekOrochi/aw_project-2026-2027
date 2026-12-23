@@ -1,6 +1,4 @@
-import repository from '../repositories/spreadsheetRepository.js';
-
-export function createChallengeService(repo = repository) {
+export function createChallengeService(repo) {
   return {
     addDefi: (name, content, date) => repo.addDefi(name, content, date),
     getDefis: () => repo.getDefis(),
@@ -11,4 +9,3 @@ export function createChallengeService(repo = repository) {
     removeDefaultResponse: id => repo.removeDefaultResponse(id),
   };
 }
-export default createChallengeService();

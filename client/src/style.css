@@ -1,0 +1,205 @@
+:root {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color: #1c213b;
+  background: #f6f7fb;
+  --accent: #5345ce;
+  --muted: #626b83;
+  --rule: #e2e5ef;
+  --tint: #efedff;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+body { line-height: 1.55 }
+.wrap { width: min(1120px, 92%); margin-inline: auto }
+a { color: var(--accent); font-weight: 600; text-decoration: none }
+a:hover { text-decoration: underline }
+a, button { -webkit-tap-highlight-color: transparent }
+button, .button, input, select, textarea { font: inherit; border-radius: 9px }
+button, .button {
+  background: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-size: .9rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .67rem 1.05rem;
+  line-height: 1.35;
+}
+button:disabled { opacity: .56; cursor: default }
+.button:hover { text-decoration: none }
+.primary { color: white; background: var(--accent) }
+.primary:enabled:hover, a.primary:hover { background: #4033bb }
+.secondary { border-color: var(--rule); color: var(--accent); background: white }
+.secondary:hover { background: var(--tint) }
+.delete, [role=alert] { color: #a52c3b }
+.delete:hover { background: #fcf0f2 }
+:focus-visible { outline: 3px solid #857ce4; outline-offset: 3px }
+header { background: white; border-bottom: 1px solid var(--rule) }
+.header-inner, .brand, .account, nav, nav a, .heading, .bar, .section-title, .eyebrow, .actions, .list-item {
+  display: flex;
+  align-items: center;
+}
+.header-inner { min-height: 78px; gap: clamp(24px, 4vw, 66px); justify-content: space-between }
+.brand { color: #171d39; font-weight: 750; font-size: 1.35rem; letter-spacing: -.05em; gap: 10px }
+.brand svg { color: var(--accent) }
+.brand:hover, nav a:hover { text-decoration: none }
+nav { align-self: stretch; margin-right: auto; gap: clamp(12px, 2.45vw, 35px) }
+nav a {
+  font-size: .92rem;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+  align-self: stretch;
+  padding-top: 3px;
+  white-space: nowrap;
+}
+nav a:hover, nav a[aria-current] { color: var(--accent) }
+nav a[aria-current] { border-color: var(--accent) }
+.account { gap: 9px; font-size: .91rem }
+.account strong { overflow: hidden; max-width: 13ch; white-space: nowrap; text-overflow: ellipsis }
+.avatar {
+  border-radius: 50%;
+  width: 35px;
+  height: 35px;
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.icon { padding: 7px; color: var(--muted) }
+.icon:hover { background: #f6f7fa; color: var(--accent) }
+main { padding-block: clamp(32px, 5vw, 65px) 48px }
+.notice { padding: 16px; margin-bottom: 22px; background: #fff3e1; color: #874714; border-radius: 10px }
+.heading { gap: 16px; margin-bottom: 32px; justify-content: space-between; align-items: end }
+.eyebrow { gap: 8px; color: var(--accent); font-weight: 600; font-size: .95rem; margin-bottom: 9px }
+time::first-letter { text-transform: uppercase }
+h1 { font-size: clamp(2.1rem, 4vw, 2.85rem); line-height: 1.1; letter-spacing: -.047em }
+h2 { font-size: 1.55rem; line-height: 1.28; letter-spacing: -.028em; overflow-wrap: anywhere }
+h3 { font-size: 1.3rem; letter-spacing: -.02em }
+.columns { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 24px }
+.columns.admin { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start }
+.panel {
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 17px;
+  box-shadow: 0 3px 7px #20235204, 0 12px 30px #20235203;
+  overflow: hidden;
+}
+.bar, .list-item { padding: 18px 26px; gap: 12px; justify-content: space-between }
+.bar, .list-item:not(:last-child) { border-bottom: 1px solid var(--rule) }
+.bar { font-size: .95rem; min-height: 68px }
+.section-title { justify-content: flex-start; font-size: 1.02rem; font-weight: 650; letter-spacing: -.015em; gap: 11px }
+.symbol {
+  font: 600 .8rem/1.5 ui-monospace, monospace;
+  color: var(--accent);
+  border-radius: 8px;
+  padding: 5px 7px;
+  background: var(--tint);
+}
+.answer .symbol { background: #def6f0; color: #147461 }
+.body { padding: 26px }
+.prompt { line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; color: #414960; margin-top: 18px }
+.answer { display: flex; flex-direction: column }
+.answer .body { flex: 1; display: flex; flex-direction: column }
+.placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 24px; text-align: center; gap: 12px }
+.placeholder p { max-width: 35ch; color: var(--muted) }
+.placeholder .button { margin-top: 10px }
+.brackets { background: var(--tint); padding: 17px; border-radius: 17px; color: var(--accent); font: bold 1.45rem/1.2 ui-monospace, monospace; margin-bottom: 6px }
+label { display: grid; gap: 7px; margin-bottom: 21px; font-size: .95rem; font-weight: 600 }
+input, textarea, select {
+  max-width: 100%; min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid #cfd4e2;
+  background: white;
+  color: inherit;
+  font-weight: 400;
+  font-size: 1rem;
+}
+select { font-size: .94rem; cursor: pointer }
+textarea { resize: vertical; width: 100%; line-height: 1.55 }
+.editor {
+  min-height: 246px;
+  flex: 1;
+  background: #20243c;
+  color: #f2f1ff;
+  border: 0;
+  padding: 18px;
+  font: .95rem/1.65 ui-monospace, Consolas, monospace;
+}
+.editor::placeholder { color: #b5bbd0 }
+.feedback { min-height: 2.9rem; display: flex; align-items: center; font-size: .85rem; color: var(--muted) }
+.actions { flex-wrap: wrap; gap: 10px }
+.actions .primary { margin-left: auto }
+.list-item { flex-wrap: wrap; overflow-wrap: anywhere }
+.list-item h2 { font-size: 1.15rem; margin-bottom: 4px }
+.list-item div span { font-size: .9rem; color: var(--muted) }
+form p { margin-block: 12px }
+@media (max-width: 960px) {
+  .header-inner { gap: 12px; flex-wrap: wrap; padding-top: 16px }
+  nav { order: 3; margin: 0; width: 100%; overflow-x: auto; gap: 22px }
+  nav a { min-height: 45px }
+  .columns, .columns.admin { grid-template-columns: minmax(0, 1fr); gap: 18px }
+  .bar, .body, .list-item { padding: 19px }
+  .bar { min-height: 56px; padding-block: 14px }
+}
+@media (max-width: 580px) {
+  .heading { flex-direction: column; align-items: start; margin-bottom: 22px }
+  .brand { gap: 6px; font-size: 1.1rem }
+  .brand svg { width: 28px }
+  .header-inner .primary { font-size: .83rem; padding: 10px }
+  .account strong { max-width: 9ch }
+  .account { gap: 5px }
+  nav { gap: 18px }
+  nav a { font-size: .88rem }
+  .actions .primary { width: 100%; order: -1 }
+  .delete { margin-inline: auto }
+  .prompt { line-height: 1.6 }
+  .bar { font-size: .9rem }
+}
+
+.discord { background: #505bd5; color: white }
+.account a { color: inherit }
+.identity { width: 78px; height: 78px; font-size: 2rem }
+@media (max-width: 430px) {
+  .header-inner .discord { font-size: .79rem; padding: 9px 7px }
+}
+
+.login-page {
+  display: grid;
+  gap: 20px;
+  max-width: 580px;
+  margin: 0 auto;
+  padding: clamp(20px, 5vw, 40px);
+  overflow-wrap: anywhere;
+}
+.login-page > * { min-width: 0 }
+.login-page h1 { font-size: clamp(1.8rem, 4vw, 2.2rem) }
+.login-page p:not([role=alert]), .login-page small { color: var(--muted) }
+.login-page .actions { justify-content: space-between }
+.login-page .button, .login-page button { min-height: 44px; gap: 7px }
+.bot-login { display: grid; gap: 12px }
+.bot-login p { font-size: .92rem; margin-bottom: 8px }
+.login-command, .login-identity { background: var(--tint); border-radius: 10px }
+.login-command {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 6px 6px 16px;
+  color: var(--accent);
+}
+.login-command code { font: 600 .98rem/1.5 ui-monospace, monospace; user-select: all }
+.login-command button { color: inherit; margin-left: auto; padding: 8px 12px }
+.login-command button:hover { background: #e2dfff }
+.login-identity { display: grid; gap: 2px; padding: 16px }
+.login-identity strong { font-size: 1.3rem }
+@media (max-width: 420px) {
+  .login-command { padding-left: 10px }
+  .login-command button { font-size: .83rem; padding-inline: 8px }
+  .login-command code { font-size: .9rem }
+}
