@@ -35,6 +35,14 @@ router.delete('/removeAdmin/:discordId', requireAdmin, (req, res) => {
   return removed ? res.json({ discordId, removed: true, isAdmin: false }) : res.status(404).json({ error: 'Administrateur introuvable' });
 });
 
+
+router.post('/addAdmin2', (req, res) => {
+  const { discordId } = req.body || {};
+  if (!isValidDiscordId(discordId)) return res.status(400).json({ error: 'ID Discord invalide' });
+  const added = addAdmin(req.app.locals.db, discordId);
+  return res.status(added ? 201 : 200).json({ discordId, added, isAdmin: true });
+});
+
 router.get('/getAdmins', requireAdmin, (req, res) => res.json(getAdmins(req.app.locals.db)));
 
 export default router;

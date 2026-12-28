@@ -1,4 +1,3 @@
-
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -24,6 +23,14 @@ export function initializeDatabase(db) {
     CREATE TABLE IF NOT EXISTS admins (
       discord_id TEXT NOT NULL PRIMARY KEY
     ) WITHOUT ROWID;
+    COMMIT;
+  `);
+}
+
+export function addAdmin(db, id_admin){
+  db.exec(`
+    BEGIN;
+    INSERT INTO admins (discord_id) VALUES (`+ id_admin + `);
     COMMIT;
   `);
 }
