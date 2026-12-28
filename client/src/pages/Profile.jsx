@@ -22,12 +22,12 @@ export default function Profile({ user }) {
 
         if (result.isAdmin) {
           setIsAdmin(true);
-          alert("Tu es maintenant administrateur !");
+          //alert("Tu es maintenant administrateur !");
         }
 
       } catch (error) {
         console.error(error);
-        alert("Impossible de devenir administrateur.");
+        //alert("Impossible de devenir administrateur.");
       }
   }
 
@@ -48,12 +48,12 @@ export default function Profile({ user }) {
 
         if (!result.isAdmin) {
           setIsAdmin(false);
-          alert("Tu es maintenant Participant !");
+          //alert("Tu es maintenant Participant !");
         }
 
       } catch (error) {
         console.error(error);
-        alert("Impossible de devenir Participant.");
+        //alert("Impossible de devenir Participant.");
       }
   }
 
