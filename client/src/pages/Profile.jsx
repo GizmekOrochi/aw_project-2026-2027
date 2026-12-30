@@ -22,6 +22,7 @@ export default function Profile({ user }) {
 
         if (result.isAdmin) {
           setIsAdmin(true);
+          window.location.reload();
           //alert("Tu es maintenant administrateur !");
         }
 
@@ -48,6 +49,7 @@ export default function Profile({ user }) {
 
         if (!result.isAdmin) {
           setIsAdmin(false);
+          window.location.reload();
           //alert("Tu es maintenant Participant !");
         }
 

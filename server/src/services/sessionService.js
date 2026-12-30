@@ -6,10 +6,9 @@ export const LOGIN_MS = 10 * 60 * 1000;
 const token = () => randomBytes(32).toString('base64url');
 const hash = value => createHash('sha256').update(value).digest('base64url');
 
-// Sessions en mémoire du serveur. Les droits sont relus dans SQLite à chaque requête.
+// Seule l'empreinte du jeton est conservée en base; le jeton brut reste dans le cookie HTTP-only.
 export function createSessionService(db, now = Date.now) {
   const logins = new Map();
-  const sessions = new Map();
 
   function clean(map) {
     for (const [key, record] of map) {
@@ -33,36 +32,70 @@ export function createSessionService(db, now = Date.now) {
       return login && login.expiresAt > now() ? login : null;
     },
     open(profile) {
-      clean(sessions);
       const value = token();
-      sessions.set(hash(value), { profile, expiresAt: now() + SESSION_MS });
+      const createdAt = now();
+      const expiresAt = createdAt + SESSION_MS;
+      db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(createdAt);
+      db.prepare(`
+        INSERT INTO participants (discord_id, username, display_name, avatar_url, updated_at)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(discord_id) DO UPDATE SET
+          username = excluded.username,
+          display_name = excluded.display_name,
+          avatar_url = excluded.avatar_url,
+          updated_at = excluded.updated_at
+      `).run(profile.id, profile.username, profile.name, profile.avatarUrl || null, createdAt);
+      db.prepare('INSERT INTO sessions (token_hash, discord_id, expires_at, created_at) VALUES (?, ?, ?, ?)')
+        .run(hash(value), profile.id, expiresAt, createdAt);
       return value;
     },
     user(value) {
       if (!value) return null;
       const key = hash(value);
-      const session = sessions.get(key);
+      const session = db.prepare(`
+        SELECT p.discord_id AS id, p.username, p.display_name AS name, p.avatar_url AS avatarUrl,
+               s.expires_at AS expiresAt
+        FROM sessions s JOIN participants p ON p.discord_id = s.discord_id
+        WHERE s.token_hash = ?
+      `).get(key);
       if (!session) return null;
       if (session.expiresAt <= now()) {
-        sessions.delete(key);
+        db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(key);
         return null;
       }
-      const { profile } = session;
-      return { ...profile, isAdmin: isAdmin(db, profile.id) };
+      return { id: session.id, username: session.username, name: session.name,
+        avatarUrl: session.avatarUrl, isAdmin: isAdmin(db, session.id) };
     },
     close(value) {
-      if (value) sessions.delete(hash(value));
+      if (value) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hash(value));
     },
     revoke(discordId) {
-      clean(sessions);
-      let count = 0;
-      for (const [key, session] of sessions) {
-        if (session.profile.id === discordId) {
-          sessions.delete(key);
-          count++;
-        }
-      }
-      return count;
+      return db.prepare('DELETE FROM sessions WHERE discord_id = ?').run(discordId).changes;
+    },
+    activeUser(discordId) {
+      const currentTime = now();
+      db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(currentTime);
+      const session = db.prepare(`
+        SELECT p.discord_id AS id, p.username, p.display_name AS name, p.avatar_url AS avatarUrl
+        FROM sessions s JOIN participants p ON p.discord_id = s.discord_id
+        WHERE s.discord_id = ? AND s.expires_at > ?
+        ORDER BY s.expires_at DESC LIMIT 1
+      `).get(discordId, currentTime);
+      if (!session) return null;
+      return { ...session, isAdmin: isAdmin(db, session.id) };
+    },
+    profile(discordId) {
+      const profile = db.prepare(`
+        SELECT discord_id AS id, username, display_name AS name, avatar_url AS avatarUrl
+        FROM participants WHERE discord_id = ?
+      `).get(discordId);
+      return profile ? { ...profile, isAdmin: isAdmin(db, profile.id) } : null;
+    },
+    participants() {
+      return db.prepare(`
+        SELECT discord_id AS id, username, display_name AS name, avatar_url AS avatarUrl
+        FROM participants ORDER BY display_name COLLATE NOCASE
+      `).all();
     },
   };
 }

@@ -14,6 +14,7 @@ export function botEnvironment(env = process.env) {
     GUILD_ID: env.GUILD_ID || file.GUILD_ID,
     API_URL: env.API_URL || file.API_URL,
     DISCORD_TOKEN: (env.DISCORD_TOKEN || file.DISCORD_TOKEN || '').trim(),
+    BOT_API_SECRET: (env.BOT_API_SECRET || file.BOT_API_SECRET || '').trim(),
   };
 }
 
@@ -29,5 +30,5 @@ export function botConfig(env = botEnvironment()) {
   if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
     throw new Error('API_URL invalide.');
   }
-  return { appId, guildId, token, apiUrl: url.href.replace(/\/+$/, '') };
+  return { appId, guildId, token, apiUrl: url.href.replace(/\/+$/, ''), apiSecret: env.BOT_API_SECRET };
 }

@@ -1,6 +1,7 @@
 export function createResolutionService(repo) {
   return {
-    addSolution: (userId, defiId, content, date) => repo.addSolution(userId, defiId, content, date),
+    addSolution: (userId, defiId, content, timeMinutes, success, date) =>
+      repo.addSolution(userId, defiId, content, timeMinutes, success, date),
     removeSolution: id => repo.removeSolution(id),
     getSolutions: async ({ UserID, DefiID } = {}) => (await repo.getSolutions()).filter(
       s => (!UserID || s.UserID === UserID) && (!DefiID || s.DefiID === DefiID)

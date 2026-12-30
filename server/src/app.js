@@ -2,19 +2,21 @@ import express from 'express';
 import { fileURLToPath } from 'node:url';
 import spreadsheetRoutes from './routes/spreadsheet.js';
 import adminRoutes from './routes/admin.js';
+import botRoutes from './routes/bot.js';
+import publicRoutes from './routes/public.js';
 import { authRoutes } from './routes/auth.js';
 import { defaultRedirect } from './services/redirectService.js';
 import { attachUser } from './middleware/auth.js';
 import { createSessionService } from './services/sessionService.js';
 import { createChallengeService } from './services/challengeService.js';
 import { createResolutionService } from './services/resolutionService.js';
-import { getParticipations } from './services/rankingService.js';
 import { selectStorage } from './repositories/storage.js';
 
 const clientDir = fileURLToPath(new URL('../../client/dist/', import.meta.url));
 
 export function createApp({
   db, discord, origin, repository, botLogin,
+  botApiSecret = botLogin?.apiSecret || process.env.BOT_API_SECRET,
   oauth = { uri: discord?.redirectUri || defaultRedirect(origin), status: 'unchecked' },
 }) {
   const app = express();
@@ -24,7 +26,7 @@ export function createApp({
   const challenges = createChallengeService(repository);
   const resolutions = createResolutionService(repository);
   const sessions = createSessionService(db);
-  Object.assign(app.locals, { db, challenges, resolutions, sessions, botLogin, dataStore: storage.name });
+  Object.assign(app.locals, { db, challenges, resolutions, sessions, botLogin, botApiSecret, dataStore: storage.name });
   const { router, callback } = authRoutes({ sessions, discord, origin, oauth, botLogin });
 
   // Le même gestionnaire traite le retour local et celui du site déployé.
@@ -55,13 +57,12 @@ export function createApp({
   app.use('/api/auth', router);
   app.use('/api', adminRoutes);
   app.use('/api', spreadsheetRoutes);
-  app.get('/api/participations', (req, res, next) => {
-    getParticipations(resolutions, req.user).then(rows => res.json(rows)).catch(next);
-  });
+  app.use('/api', publicRoutes);
+  app.use('/api', botRoutes);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Route introuvable' }));
 
   app.use(express.static(clientDir));
-  app.get(['/connexion', '/defi', '/mes-reponses', '/profil', '/classement', '/admin', '/kicker'], (_req, res) => {
+  app.get(['/', '/connexion', '/defi', '/mes-reponses', '/profil', '/participants/:discordId', '/classement', '/admin', '/kicker'], (_req, res) => {
     res.sendFile('index.html', { root: clientDir });
   });
   app.use((err, _req, res, _next) => {

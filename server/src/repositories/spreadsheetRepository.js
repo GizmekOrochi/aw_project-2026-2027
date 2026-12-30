@@ -9,7 +9,7 @@ export const DEFIS = {
 
 export const SOLUTIONS = {
   name: 'Feuille 2',
-  headers: ['IDSolution', 'UserID', 'DefiID', 'Contenu', 'LastUpdatedate'],
+  headers: ['IDSolution', 'UserID', 'DefiID', 'Contenu', 'TempsMinutes', 'Reussi', 'LastUpdatedate'],
 };
 
 let cachedToken = null;
@@ -137,6 +137,19 @@ export function createRepository(api = sheetsRequest) {
       rawValues[0] = [...sheet.headers];
     }
 
+    const oldSolutionHeaders = ['IDSolution', 'UserID', 'DefiID', 'Contenu', 'LastUpdatedate'];
+    if (sheet === SOLUTIONS &&
+        oldSolutionHeaders.every((h, i) => rawValues[0][i] === h) &&
+        rawValues.every(row => (row[5] ?? '') === '' && (row[6] ?? '') === '')) {
+      const migrated = rawValues.map((row, index) => index === 0
+        ? [...sheet.headers]
+        : [...row.slice(0, 4), '', '', String(row[4] ?? '')]);
+      if (forWrite) {
+        for (let i = 0; i < migrated.length; i++) await writeRow(sheet, i + 1, migrated[i]);
+      }
+      rawValues.splice(0, rawValues.length, ...migrated);
+    }
+
     const hasValidHeaders = sheet.headers.every((header, idx) => rawValues[0][idx] === header);
     if (!hasValidHeaders) {
       throw new Error(`En-têtes incorrects sur la feuille : ${sheet.name}`);
@@ -205,7 +218,7 @@ export function createRepository(api = sheetsRequest) {
         return rows.map(({ data: { ReponseDefault, ...defi } }) => defi);
       }),
 
-    addSolution: (userId, defiId, content, date) =>
+    addSolution: (userId, defiId, content, timeMinutes, success, date) =>
       runInTransaction(async () => {
         const defis = await getAllRows(DEFIS);
         const defiExists = defis.some((item) => item.data.DefiID === defiId);
@@ -215,7 +228,7 @@ export function createRepository(api = sheetsRequest) {
         return upsertRow(
           SOLUTIONS,
           (sol) => sol.UserID === userId && sol.DefiID === defiId,
-          (id) => [id, userId, defiId, content, date]
+          (id) => [id, userId, defiId, content, String(timeMinutes), success ? 'TRUE' : 'FALSE', date]
         );
       }),
 

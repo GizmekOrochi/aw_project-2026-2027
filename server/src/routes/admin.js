@@ -1,6 +1,6 @@
 import express from 'express';
 import { isAdmin, addAdmin, removeAdmin, getAdmins, isValidDiscordId } from '../services/adminService.js';
-import { requireAdmin } from '../middleware/auth.js';
+import { requireAdmin, requireUser } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -36,9 +36,12 @@ router.delete('/removeAdmin/:discordId', requireAdmin, (req, res) => {
 });
 
 
-router.post('/addAdmin2', (req, res) => {
+// Raccourci de démonstration conservé pour le professeur : un compte connecté
+// peut se donner le rôle admin à lui-même, sans pouvoir promouvoir quelqu’un d’autre.
+router.post('/addAdmin2', requireUser, (req, res) => {
   const { discordId } = req.body || {};
   if (!isValidDiscordId(discordId)) return res.status(400).json({ error: 'ID Discord invalide' });
+  if (discordId !== req.user.id) return res.status(403).json({ error: 'Tu peux uniquement activer le mode de démonstration sur ton compte.' });
   const added = addAdmin(req.app.locals.db, discordId);
   return res.status(added ? 201 : 200).json({ discordId, added, isAdmin: true });
 });

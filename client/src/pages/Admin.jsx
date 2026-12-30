@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { api } from '../services/api.js';
+import { api, useApi } from '../services/api.js';
+import Resolution from './Resolution.jsx';
 
 export default function Admin({ defis, selected, user }) {
   const [date, setDate] = useState(selected);
@@ -16,7 +17,50 @@ export default function Admin({ defis, selected, user }) {
       </section>
       <RevokeForm user={user}/>
     </div>
+    <AdminResolutions defis={defis} user={user}/>
+    <AdminRankings/>
   </>;
+}
+
+function AdminResolutions({ defis, user }) {
+  const { data: participants, error } = useApi('participants');
+  const [participantId, setParticipantId] = useState(user.id);
+  const [defiId, setDefiId] = useState(defis[0]?.DefiID || '');
+  const defi = defis.find(item => item.DefiID === defiId);
+  return <section className="panel admin-resolutions">
+    <h2 className="bar section-title">Corriger une résolution</h2>
+    <div className="body">
+      {error && <p role="alert">{error}</p>}
+      <label>Participant
+        <select value={participantId} onChange={event => setParticipantId(event.target.value)}>
+          {(participants || []).map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+        </select>
+      </label>
+      <label>Défi
+        <select value={defiId} onChange={event => setDefiId(event.target.value)}>
+          {defis.map(item => <option key={item.DefiID} value={item.DefiID}>{item.date} · {item.Nom}</option>)}
+        </select>
+      </label>
+      {defi && <Resolution key={participantId + ':' + defiId} user={user} ownerId={participantId} defi={defi}/>}
+      {!defi && <p>Aucun défi disponible.</p>}
+    </div>
+  </section>;
+}
+
+function AdminRankings() {
+  const { data: weekly, error: weeklyError } = useApi('leaderboard?period=week');
+  const { data: total, error: totalError } = useApi('leaderboard?period=total');
+  return <div className="columns admin-rankings">
+    {[["Classement hebdomadaire", weekly, weeklyError, 'week'], ["Classement général", total, totalError, 'total']].map(([title, rows, error, period]) =>
+      <section className="panel" key={period}>
+        <div className="bar"><h2 className="section-title">{title}</h2><a href={'/classement?period=' + period}>Ouvrir</a></div>
+        {error && <p className="body" role="alert">{error}</p>}
+        {!rows && !error && <p className="body" role="status">Chargement…</p>}
+        {rows?.slice(0, 5).map((row, index) => <div className="list-item" key={row.id}>
+          <span>{index + 1}. {row.name}</span><strong>{row.successes} · {row.totalMinutes} min</strong>
+        </div>)}
+      </section>)}
+  </div>;
 }
 
 function ChallengeForm({ date, existing }) {

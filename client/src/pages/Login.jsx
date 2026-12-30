@@ -45,7 +45,7 @@ function ConfirmLogin({ ticket }) {
 }
 
 function ServerLogin({ guild }) {
-  const command = '/abc-connexion';
+  const command = '/tri-connexion';
   const code = useRef(null);
   const [feedback, setFeedback] = useState('');
   useEffect(() => {

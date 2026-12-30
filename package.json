@@ -10,6 +10,7 @@
     "install:db": "node server/scripts/init-db.js",
     "dev": "node scripts/dev.js",
     "build": "npm run build --workspace=client",
+    "test": "node --test",
     "start": "npm run start --workspace=server",
     "admin": "node server/scripts/admin.js",
     "check:db": "node server/scripts/check-db.js",
@@ -17,5 +18,8 @@
     "dev:bot": "node scripts/dev.js --bot",
     "start:bot": "node server/src/index.js --bot"
   },
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "22": "^0.0.0"
+  }
 }

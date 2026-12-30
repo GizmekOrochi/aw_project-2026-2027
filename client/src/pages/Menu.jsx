@@ -13,8 +13,8 @@ export function Login({ session }) {
 
 export default function Menu({ session, page, onError }) {
   const { user } = session;
-  const links = [['/defi', 'Défis'], ['/classement', 'Participations']];
-  if (user) links.push(['/mes-reponses', 'Mes réponses']);
+  const links = [['/', 'Accueil'], ['/defi', 'Défi du jour'], ['/classement', 'Classement']];
+  if (user) links.push(['/mes-reponses', 'Modifier']);
   if (user?.isAdmin) links.push(['/admin', 'Administration']);
 
   async function logout() {

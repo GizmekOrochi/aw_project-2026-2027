@@ -1,10 +1,14 @@
 import { botConfig } from './config.js';
 import { executeLoginCommand } from './src/commands/connexion.js';
 import { executeDefiCommand } from './src/commands/defi.js';
+import { executeClassementCommand } from './src/commands/classement.js';
+import { executeResultatCommand } from './src/commands/resultat.js';
 import { registerCommands } from './command.js';
 
 export async function startBot(login) {
-  const config = { ...botConfig(), login };
+  const baseConfig = botConfig();
+  const config = { ...baseConfig, login, apiSecret: login?.apiSecret || baseConfig.apiSecret };
+  if (!config.apiSecret) throw new Error('BOT_API_SECRET manquant pour les commandes de réponse.');
   if (login && config.appId !== login.clientId) throw new Error('APP_ID du bot différent de celui du site.');
   const { Client, Events, GatewayIntentBits } = await import('discord.js');
   const client = new Client({ intents: [GatewayIntentBits.Guilds] });
@@ -20,7 +24,7 @@ export async function startBot(login) {
     try {
       await registerCommands(config);
       if (login) login.ready = () => client.isReady();
-      console.log(login ? 'Bot prêt • /abc-connexion' : 'Commandes du projet enregistrées.');
+      console.log(login ? 'Bot prêt • /tri-connexion, /tri-defi, /tri-classement, /tri-resultat' : 'Commandes du projet enregistrées.');
     } catch {
       console.error('Échec de l’enregistrement des commandes Discord.');
     }
@@ -29,13 +33,14 @@ export async function startBot(login) {
   client.on(Events.InteractionCreate, async interaction => {
     if (!interaction.isChatInputCommand() || interaction.guildId !== config.guildId) return;
     try {
-      if (interaction.commandName === 'abc-connexion') {
+      if (interaction.commandName === 'tri-connexion') {
         await executeLoginCommand(interaction, config);
-      } else if (interaction.commandName === 'blep') {
-        const animal = interaction.options.getString('animal');
-        await interaction.reply(`Voici votre animal choisi : **${animal}** ! 🐾`);
-      } else if (interaction.commandName === 'abc-defi-enonce') {
+      } else if (interaction.commandName === 'tri-defi') {
         await executeDefiCommand(interaction, config.apiUrl);
+      } else if (interaction.commandName === 'tri-classement') {
+        await executeClassementCommand(interaction, config.apiUrl);
+      } else if (interaction.commandName === 'tri-resultat') {
+        await executeResultatCommand(interaction, config);
       }
     } catch {
       console.error('Réponse à la commande Discord impossible.');

@@ -24,6 +24,12 @@ const isValidDate = (dateStr) => {
 
 const sendBadRequest = (res) => res.status(400).json({ error: 'Paramètres invalides' });
 const sendNotFound = (res) => res.status(404).json({ error: 'Introuvable' });
+const parseSuccess = value => {
+  if (typeof value === 'boolean') return value;
+  if (value === 1 || (typeof value === 'string' && ['true', '1', 'oui', 'réussi', 'reussi'].includes(value.trim().toLowerCase()))) return true;
+  if (value === 0 || (typeof value === 'string' && ['false', '0', 'non', 'échoué', 'echoue'].includes(value.trim().toLowerCase()))) return false;
+  return null;
+};
 
 asyncRoute('post', '/addDefi', requireAdmin, async (req, res) => {
   const { name, content, date } = req.body || {};
@@ -72,16 +78,19 @@ asyncRoute('post', '/addSolution', requireUser, async (req, res) => {
   const body = req.body || {};
   const userId = body.UserID ?? body.userId ?? req.user.id;
   const defiId = body.IDDefi ?? body.DefiID ?? body.defiId;
-  const content = body.Content ?? body.Contenu ?? body.content;
+  const content = body.Content ?? body.Contenu ?? body.content ?? '';
+  const timeMinutes = body.TempsMinutes ?? body.timeMinutes;
+  const success = parseSuccess(body.Reussi ?? body.success);
 
-  if (!isValidDiscordId(userId) || !isNonEmptyString(defiId, content) || content.length > 20000) {
+  if (!isValidDiscordId(userId) || !isNonEmptyString(defiId) || typeof content !== 'string' || content.length > 20000 ||
+      !Number.isInteger(timeMinutes) || timeMinutes < 0 || timeMinutes > 10080 || success === null) {
     return sendBadRequest(res);
   }
   if (!canAccess(req, userId)) return forbidden(res);
 
   const date = new Date().toISOString();
-  const id = await req.app.locals.resolutions.addSolution(userId, defiId, content, date);
-  return id ? res.json({ IDSolution: id, LastUpdatedate: date }) : sendNotFound(res);
+  const id = await req.app.locals.resolutions.addSolution(userId, defiId, content, timeMinutes, success, date);
+  return id ? res.json({ IDSolution: id, LastUpdatedate: date, TempsMinutes: timeMinutes, Reussi: success }) : sendNotFound(res);
 });
 
 asyncRoute('delete', '/removeSolution/:id', requireUser, async (req, res) => {

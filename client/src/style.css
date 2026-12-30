@@ -164,6 +164,17 @@ form p { margin-block: 12px }
 .discord { background: #505bd5; color: white }
 .account a { color: inherit }
 .identity { width: 78px; height: 78px; font-size: 2rem }
+.period-select { margin: 0; min-width: 150px }
+.ranking-row { color: inherit }
+.ranking-row:hover { background: #fafaff; text-decoration: none }
+.profile-summary { padding: 26px; display: grid; gap: 8px; margin-bottom: 20px }
+.profile-resolutions { margin-top: 20px }
+.admin-resolutions, .admin-rankings { margin-top: 24px }
+.home-panel { padding: clamp(24px, 5vw, 52px); display: grid; gap: 18px }
+.home-panel > p { max-width: 58ch; color: var(--muted) }
+.home-challenge { margin-top: 10px; padding: 24px; border: 1px solid var(--rule); border-radius: 12px; display: grid; gap: 12px }
+.home-challenge > span { color: var(--muted); font-size: .9rem }
+.home-challenge > p { white-space: pre-wrap; overflow-wrap: anywhere; color: #414960 }
 @media (max-width: 430px) {
   .header-inner .discord { font-size: .79rem; padding: 9px 7px }
 }

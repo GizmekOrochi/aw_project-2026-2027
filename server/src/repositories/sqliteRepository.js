@@ -16,11 +16,20 @@ export function createSqliteRepository(db) {
       user_id TEXT NOT NULL,
       defi_id TEXT NOT NULL REFERENCES defis(id),
       content TEXT NOT NULL,
+      time_minutes REAL NOT NULL DEFAULT 0,
+      success INTEGER NOT NULL DEFAULT 0,
       updated_at TEXT NOT NULL,
       UNIQUE (user_id, defi_id)
     );
     COMMIT;
   `);
+  const solutionColumns = new Set(db.prepare('PRAGMA table_info(solutions)').all().map(row => row.name));
+  if (!solutionColumns.has('time_minutes')) {
+    db.exec('ALTER TABLE solutions ADD COLUMN time_minutes REAL NOT NULL DEFAULT 0');
+  }
+  if (!solutionColumns.has('success')) {
+    db.exec('ALTER TABLE solutions ADD COLUMN success INTEGER NOT NULL DEFAULT 0');
+  }
   const updateDefault = db.prepare('UPDATE defis SET default_response = ? WHERE id = ?');
   return {
     addDefi(name, content, date) {
@@ -36,18 +45,22 @@ export function createSqliteRepository(db) {
     addDefaultResponse: (id, content) => updateDefault.run(content, id).changes > 0,
     getDefaultResponse: id => db.prepare('SELECT default_response FROM defis WHERE id = ?').get(id)?.default_response ?? null,
     removeDefaultResponse: id => updateDefault.run(null, id).changes > 0,
-    addSolution(userId, defiId, content, date) {
+    addSolution(userId, defiId, content, timeMinutes, success, date) {
       if (!db.prepare('SELECT 1 FROM defis WHERE id = ?').get(defiId)) return null;
       return db.prepare(`
-        INSERT INTO solutions (id, user_id, defi_id, content, updated_at) VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(user_id, defi_id) DO UPDATE SET content = excluded.content, updated_at = excluded.updated_at
+        INSERT INTO solutions (id, user_id, defi_id, content, time_minutes, success, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(user_id, defi_id) DO UPDATE SET
+          content = excluded.content, time_minutes = excluded.time_minutes,
+          success = excluded.success, updated_at = excluded.updated_at
         RETURNING id
-      `).get(randomUUID(), userId, defiId, content, date).id;
+      `).get(randomUUID(), userId, defiId, content, timeMinutes, success ? 1 : 0, date).id;
     },
     getSolutions() {
       return db.prepare(`
         SELECT id AS IDSolution, user_id AS UserID, defi_id AS DefiID,
-               content AS Contenu, updated_at AS LastUpdatedate FROM solutions
+               content AS Contenu, time_minutes AS TempsMinutes,
+               success AS Reussi, updated_at AS LastUpdatedate FROM solutions
       `).all();
     },
     removeSolution: id => db.prepare('DELETE FROM solutions WHERE id = ?').run(id).changes > 0,

@@ -2,6 +2,7 @@ import '../../config/env.mjs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
+import { randomBytes } from 'node:crypto';
 import express from 'express';
 import { createApp } from './app.js';
 import { openDatabase, initializeDatabase } from './db/database.js';
@@ -53,6 +54,7 @@ export async function start({ dev = false, withBot = false, appId = applicationI
   initializeDatabase(db);
   const botLogin = withBot ? {
     clientId: appId, origin, guildId: bot.GUILD_ID, tickets: createBotLogins(), ready: () => false,
+    apiSecret: process.env.BOT_API_SECRET || randomBytes(32).toString('base64url'),
   } : undefined;
   const { app, callbackApp } = createApp({ db, discord, origin, oauth, botLogin });
   const ports = [];
